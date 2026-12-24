@@ -1,0 +1,52 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.env
+data/raw/
+data/processed/
+checkpoints/
+*.pt
+*.safetensors
+exports/
+*.zip
+# Python environments
+.venv/
+venv/
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# IDE configuration
+.vscode/
+
+# Datasets
+data/raw/
+data/processed/
+
+# Trained models and checkpoints
+models/
+
+# Results containing potential dataset content
+results/
+
+# Exported packages
+exports/
+*.zip
+
+# Large machine learning files
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.joblib
+
+# Operating system files
+.DS_Store
+Thumbs.db
