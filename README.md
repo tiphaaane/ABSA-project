@@ -1,0 +1,177 @@
+
+# Aspect-Based Sentiment Analysis (ABSA)
+
+## Project Overview
+
+This project implements an Aspect-Based Sentiment Analysis
+pipeline using traditional machine learning and deep learning.
+
+Unlike standard sentiment analysis, which assigns a single
+sentiment to an entire review, ABSA identifies individual
+aspects and predicts the sentiment associated with each one.
+
+### Example
+
+Input:
+
+"The food was delicious but the service was terrible."
+
+Illustrative expected output:
+
+| Aspect | Sentiment |
+|--------|-----------|
+| food | Positive |
+| service | Negative |
+
+## Objectives
+
+- Explore and preprocess annotated review datasets.
+- Implement a CRF baseline for aspect term extraction.
+- Fine-tune BERT for aspect term extraction.
+- Compare traditional and transformer-based approaches.
+- Train a BERT model for aspect sentiment classification.
+- Integrate both components into an end-to-end ABSA pipeline.
+- Develop an interactive application for review analysis.
+
+## Dataset
+
+SemEval 2014 Task 4: Aspect Based Sentiment Analysis.
+
+The project uses the restaurant and laptop review domains.
+
+Dataset source:
+https://alt.qcri.org/semeval2014/task4/
+
+The original and processed datasets are not included
+in this repository.
+
+## Methodology
+
+### Aspect Term Extraction (ATE)
+
+Aspect extraction is formulated as a token classification
+task using BIO labelling:
+
+- B-ASP: Beginning of an aspect term
+- I-ASP: Inside an aspect term
+- O: Outside an aspect term
+
+Two approaches are implemented:
+
+1. Conditional Random Fields (CRF)
+2. Fine-tuned BERT
+
+### Aspect Sentiment Classification (ASC)
+
+Sentiment classification takes a sentence and an aspect
+term as input and predicts one of four sentiment classes:
+
+- Positive
+- Negative
+- Neutral
+- Conflict
+
+## Results
+
+### Aspect Term Extraction — Validation Set
+
+| Model | Precision | Recall | F1-score |
+|-------|-----------|--------|----------|
+| CRF | 79.84% | 71.16% | 75.25% |
+| BERT | 81.41% | 83.94% | 82.65% |
+
+BERT improves the validation F1-score by 7.40 percentage
+points compared with the CRF baseline.
+
+These results were obtained using our internal validation
+split, not the official SemEval test set.
+
+![CRF vs BERT](reports/figures/crf_vs_bert_validation.png)
+
+### Aspect Sentiment Classification — Internal Test Set
+
+- Accuracy: 76.18%
+- Test examples: 659
+- Correct predictions: 502
+
+These results evaluate sentiment classification using
+gold-standard aspect terms, not automatically extracted
+aspects.
+
+### Performance by Domain
+
+BERT outperforms the CRF baseline in both domains:
+
+- Restaurants: 83.69% vs 75.43% F1-score.
+- Laptops: 81.41% vs 69.28% F1-score.
+
+The largest improvement is observed in the laptop domain,
+with a gain of 12.13 percentage points.
+
+![Domain Performance](reports/figures/domain_performance.png)
+
+### Performance by Aspect Length
+
+Both models perform better on single-word aspects than
+on multi-word aspects.
+
+However, BERT substantially improves multi-word aspect
+extraction, increasing the F1-score from 61.89% to 75.20%.
+
+This suggests that contextual representations help the
+model identify more complex aspect terms.
+
+![Aspect Length Performance](reports/figures/aspect_length_performance.png)
+
+## Limitations
+
+- Class imbalance, particularly for the conflict class.
+- Limited training data.
+- Potential sensitivity to unseen review domains.
+- Error propagation between aspect extraction and
+  sentiment classification in the combined pipeline.
+
+## Technologies
+
+- Python
+- PyTorch
+- Hugging Face Transformers
+- BERT
+- Conditional Random Fields
+- Scikit-learn
+- Pandas
+- NumPy
+- Matplotlib
+- Jupyter Notebook
+
+## Installation
+
+Clone this repository and create a Python virtual
+environment.
+
+```bash
+git clone https://github.com/tiphaaane/ABSA-project.git
+cd ABSA-project
+python -m venv .venv
+```
+
+On Windows, install the required dependencies:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+## Usage
+
+The trained model weights are distributed separately.
+
+Place the saved aspect extraction model in:
+
+models/bert_aspect_extractor/
+
+Then run:
+
+```bash
+python src/aspect_extraction.py
+```
+
