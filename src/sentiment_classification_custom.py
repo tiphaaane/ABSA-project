@@ -38,15 +38,15 @@ def load_custom_sentiment_model():
     return tokenizer, model
 
 
-def isolate_aspect_context(text: str, aspect: str) -> str:
-    """Isolate the sentence segment containing the target aspect."""
-
+def isolate_aspect_context(text, aspect):
+    # First, split on contrastive conjunctions.
     segments = re.split(
         r"\b(?:but|however|whereas|although|while)\b",
         text,
         flags=re.IGNORECASE
     )
 
+    # Find the segment containing the target aspect.
     for segment in segments:
         if re.search(
             rf"\b{re.escape(aspect)}\b",
@@ -55,8 +55,23 @@ def isolate_aspect_context(text: str, aspect: str) -> str:
         ):
             return segment.strip()
 
-    return text
+    # If no contrastive split worked, try coordinated clauses.
+    and_segments = re.split(
+        r"\band\b(?=\s+the\s+\w+\s+(?:is|are)\b)",
+        text,
+        flags=re.IGNORECASE
+    )
 
+    for segment in and_segments:
+        if re.search(
+            rf"\b{re.escape(aspect)}\b",
+            segment,
+            flags=re.IGNORECASE
+        ):
+            return segment.strip()
+
+    # Otherwise, keep the original text.
+    return text
 
 def classify_custom_sentiment(
     text: str,
