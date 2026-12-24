@@ -46,31 +46,33 @@ def isolate_aspect_context(text, aspect):
         flags=re.IGNORECASE
     )
 
-    # Find the segment containing the target aspect.
-    for segment in segments:
-        if re.search(
-            rf"\b{re.escape(aspect)}\b",
-            segment,
-            flags=re.IGNORECASE
-        ):
-            return segment.strip()
+    # If there are multiple contrastive segments, select the relevant one.
+    if len(segments) > 1:
+        for segment in segments:
+            if re.search(
+                rf"\b{re.escape(aspect)}\b",
+                segment,
+                flags=re.IGNORECASE
+            ):
+                return segment.strip()
 
-    # If no contrastive split worked, try coordinated clauses.
+    # Otherwise, try splitting coordinated clauses with "and".
     and_segments = re.split(
         r"\band\b(?=\s+the\s+\w+\s+(?:is|are)\b)",
         text,
         flags=re.IGNORECASE
     )
 
-    for segment in and_segments:
-        if re.search(
-            rf"\b{re.escape(aspect)}\b",
-            segment,
-            flags=re.IGNORECASE
-        ):
-            return segment.strip()
+    if len(and_segments) > 1:
+        for segment in and_segments:
+            if re.search(
+                rf"\b{re.escape(aspect)}\b",
+                segment,
+                flags=re.IGNORECASE
+            ):
+                return segment.strip()
 
-    # Otherwise, keep the original text.
+    # Keep the original text if no suitable split is found.
     return text
 
 def classify_custom_sentiment(
