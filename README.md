@@ -123,6 +123,25 @@ model identify more complex aspect terms.
 
 ![Aspect Length Performance](reports/figures/aspect_length_performance.png)
 
+### End-to-End ABSA Evaluation
+
+The complete pipeline was evaluated on the held-out internal
+test set without providing manually annotated aspects.
+
+| Task | Precision | Recall | F1-score |
+|---|---|---|---|
+| Aspect Extraction | 81.2% | 84.5% | 82.83% |
+| End-to-End ABSA | 62.4% | 64.9% | 63.64% |
+
+The sentiment classification accuracy on correctly extracted
+aspects is 76.84%.
+
+The difference between standalone aspect extraction and
+end-to-end performance illustrates error propagation between
+the two stages of the pipeline.
+
+![End-to-End Evaluation](reports/figures/end_to_end_performance.png)
+
 ## Limitations
 
 - Class imbalance, particularly for the conflict class.
@@ -174,4 +193,61 @@ Then run:
 ```bash
 python src/aspect_extraction.py
 ```
+## Interactive Streamlit Application
 
+The project includes an interactive application that allows
+users to analyze customer reviews using the complete ABSA
+pipeline.
+
+### Features
+
+- Automatic aspect term extraction
+- Aspect-level sentiment classification
+- Color-coded aspect highlighting
+- Model confidence scores
+- Sentiment distribution visualization
+- CSV export of predictions
+- Model performance dashboard
+
+### Running the application
+
+Install the required dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+The trained models and tokenizers must be available in:
+
+- models/bert_aspect_extractor/
+- models/bert_sentiment_classifier/
+
+Launch the application:
+
+```bash
+python -m streamlit run app.py
+```
+
+The application runs locally in the user's browser.
+## Interactive Application Demonstration
+
+### Review Analysis
+
+The application automatically extracts aspect terms,
+classifies their sentiments and highlights them in the review.
+
+![Review Analysis](reports/figures/app_demo.png)
+
+### Aspect Extraction Performance
+
+The dashboard displays a comparison between the CRF
+baseline and the fine-tuned BERT model.
+
+![Validation Performance](reports/figures/app_validation.png)
+
+### End-to-End Performance
+
+The application also presents the evaluation of the
+complete ATE + ASC pipeline.
+
+![End-to-End Performance](reports/figures/app_end_to_end.png)
