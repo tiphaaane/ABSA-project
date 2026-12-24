@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from pathlib import Path
-from src.absa_pipeline import analyze_review
+from src.absa_pipeline_custom import analyze_review_custom
 
 
 # ==========================================
@@ -25,14 +25,12 @@ SENTIMENTS = [
     "positive",
     "negative",
     "neutral",
-    "conflict"
 ]
 
 COLORS = {
     "positive": ("#DCFCE7", "#166534"),
     "negative": ("#FEE2E2", "#991B1B"),
     "neutral": ("#E2E8F0", "#334155"),
-    "conflict": ("#FEF3C7", "#92400E")
 }
 
 EXAMPLES = {
@@ -85,7 +83,7 @@ def analyze_text(text):
 
         offset = start + len(segment) - len(segment.lstrip())
 
-        predictions = analyze_review(sentence)
+        predictions = analyze_review_custom(sentence)
 
         for prediction in predictions:
 
@@ -204,8 +202,6 @@ with st.sidebar:
     🔴 Negative
 
     ⚪ Neutral
-
-    🟠 Conflict
     """)
 
     st.divider()
