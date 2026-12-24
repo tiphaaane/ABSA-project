@@ -22,7 +22,7 @@ ID_TO_SENTIMENT = {
     3: "conflict"
 }
 
-MAX_LENGTH = 128
+MAX_LENGTH = 512 
 
 
 @lru_cache(maxsize=1)

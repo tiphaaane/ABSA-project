@@ -251,3 +251,45 @@ The application also presents the evaluation of the
 complete ATE + ASC pipeline.
 
 ![End-to-End Performance](reports/figures/app_end_to_end.png)
+
+## Reproducing the Experiments
+
+The project was developed using Python 3.11.
+
+Download the SemEval 2014 Task 4 training datasets
+from the referenced dataset source.
+
+Place the XML files in:
+
+```text
+data/raw/Laptop_Train_v2.xml
+data/raw/Restaurants_Train_v2.xml
+```
+
+Run the six notebooks in notebooks_public/ sequentially,
+using the notebook directory as the working directory.
+
+The experiments use an internal 80/10/10
+training, validation and test split, with random seed 42
+and grouped splitting to reduce duplicate-sentence leakage.
+
+The checkpoint recovery cell in notebook 05 is optional
+and intended only for restoring a previously trained model.
+
+The data, trained weights and checkpoints are excluded
+from the repository and must be obtained or generated separately.
+
+## Testing
+
+The project includes five automated unit tests covering
+input validation, aspect extraction and sentiment
+classification integration.
+
+Run the tests with:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests use mocked model outputs to verify pipeline logic
+without requiring trained model weights.
