@@ -43,19 +43,17 @@ def load_model():
     return tokenizer, model
 
 
-def extract_aspects(text: str) -> list[str]:
-    """Extract aspect terms from an input sentence."""
+def extract_aspect_spans(text: str) -> list[dict]:
+    """Extract aspect terms and their character positions."""
 
-    tokenizer, model = load_model()
-
-    # Use the same word tokenization as during training
     matches = list(re.finditer(r"\w+|[^\w\s]", text))
     words = [match.group() for match in matches]
 
     if not words:
         return []
 
-    # Convert words into BERT tokens
+    tokenizer, model = load_model()
+
     encoding = tokenizer(
         words,
         is_split_into_words=True,
@@ -66,7 +64,6 @@ def extract_aspects(text: str) -> list[str]:
 
     word_ids = encoding.word_ids()
 
-    # Avoid silently ignoring long inputs
     covered = {i for i in word_ids if i is not None}
 
     if len(covered) != len(words):
@@ -77,13 +74,12 @@ def extract_aspects(text: str) -> list[str]:
         for key, value in encoding.items()
     }
 
-    # Generate predictions
     with torch.inference_mode():
         outputs = model(**inputs)
 
     predictions = outputs.logits.argmax(dim=-1)[0].tolist()
 
-    # Keep only the first BERT token of each word
+    # Retain the first subtoken prediction for each word
     word_labels = ["O"] * len(words)
     previous_word = None
 
@@ -94,16 +90,23 @@ def extract_aspects(text: str) -> list[str]:
 
         previous_word = word_id
 
-    # Convert BIO labels into complete aspect terms
+    # Convert BIO labels into exact character spans
     aspects = []
     start = None
 
     for i, label in enumerate(word_labels + ["O"]):
 
         if start is not None and label != "I-ASP":
-            aspects.append(
-                text[matches[start].start():matches[i - 1].end()]
-            )
+
+            char_start = matches[start].start()
+            char_end = matches[i - 1].end()
+
+            aspects.append({
+                "aspect": text[char_start:char_end],
+                "start": char_start,
+                "end": char_end
+            })
+
             start = None
 
         if label == "B-ASP":
@@ -113,6 +116,15 @@ def extract_aspects(text: str) -> list[str]:
             start = i
 
     return aspects
+
+
+def extract_aspects(text: str) -> list[str]:
+    """Return aspect terms without character positions."""
+
+    return [
+        item["aspect"]
+        for item in extract_aspect_spans(text)
+    ]
 
 
 # Test the model when running this file directly

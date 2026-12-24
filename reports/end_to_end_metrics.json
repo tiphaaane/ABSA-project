@@ -1,0 +1,18 @@
+{
+    "test_sentences": 609,
+    "gold_aspects": 659,
+    "predicted_aspects": 686,
+    "correct_aspects": 557,
+    "correct_aspect_sentiment_pairs": 428,
+    "ate_metrics": {
+        "Precision": 0.8119533527696793,
+        "Recall": 0.8452200303490136,
+        "F1-score": 0.8282527881040891
+    },
+    "end_to_end_metrics": {
+        "Precision": 0.6239067055393586,
+        "Recall": 0.6494688922610015,
+        "F1-score": 0.6364312267657992
+    },
+    "matched_sentiment_accuracy": 0.7684021543985637
+}
