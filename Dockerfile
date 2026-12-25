@@ -1,4 +1,3 @@
-```dockerfile
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -8,10 +7,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy dependency list and install Python packages
-COPY requirements.txt .
+# Install application dependencies
+COPY requirements-docker.txt .
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt
+    && pip install --no-cache-dir -r requirements-docker.txt
 
 # Copy application source code
 COPY app.py .
@@ -25,4 +24,3 @@ ENV PYTHONUNBUFFERED=1
 EXPOSE 7860
 
 CMD ["streamlit", "run", "app.py", "--server.port=7860", "--server.address=0.0.0.0", "--server.headless=true"]
-```
