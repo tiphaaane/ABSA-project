@@ -24,12 +24,12 @@ def load_custom_sentiment_model():
 
     tokenizer = AutoTokenizer.from_pretrained(
         MODEL_ID,
-        token=True
+        token=False
     )
 
     model = AutoModelForSequenceClassification.from_pretrained(
         MODEL_ID,
-        token=True
+        token=False
     )
 
     model.to(DEVICE)
