@@ -332,7 +332,7 @@ with analysis_tab:
             )
 
             # Summary metrics
-            columns = st.columns(5)
+            columns = st.columns(1 + len(SENTIMENTS))
 
             columns[0].metric(
                 "Total aspects",
@@ -449,7 +449,50 @@ with performance_tab:
 
     st.divider()
 
-    st.subheader("End-to-end evaluation")
+    st.subheader("Sentiment classification experiments")
+
+    asc_metrics_path = PROJECT_ROOT / "reports" / "asc_experiment_metrics.json"
+    if asc_metrics_path.exists():
+        with open(asc_metrics_path, encoding="utf-8") as file:
+            asc_metrics = json.load(file)
+
+        st.caption(
+            "Historical three-class experiments on laptop reviews, using annotated "
+            "aspect terms. These scores are not end-to-end results."
+        )
+
+        def format_score(value):
+            return "—" if value is None else f"{value:.2%}"
+
+        asc_rows = [
+            {
+                "Model": result["model"],
+                "Split": result["split"],
+                "Examples": result["examples"],
+                "Accuracy": format_score(result["accuracy"]),
+                "Macro F1": format_score(result["macro_f1"]),
+            }
+            for result in asc_metrics["results"]
+        ]
+        st.dataframe(pd.DataFrame(asc_rows), hide_index=True)
+        st.caption(
+            "The internal test split is grouped by sentence; the inner validation "
+            "split is at example level. The threshold comparisons are exploratory, "
+            "and the deployed model uses argmax."
+        )
+    else:
+        st.info("Historical sentiment experiment metrics are not available.")
+
+    st.divider()
+
+    st.subheader("Historical end-to-end evaluation (four-class prototype)")
+
+    st.info(
+        "These metrics were measured with the earlier four-class ASC model. "
+        "The current application uses the three-class custom ASC model; "
+        "its full end-to-end performance has not yet been measured on an "
+        "independent held-out test set."
+    )
 
     metrics_path = (
         PROJECT_ROOT / "reports" / "end_to_end_metrics.json"
@@ -487,7 +530,8 @@ with performance_tab:
             st.image(str(end_to_end_figure))
 
         st.caption(
-            "Evaluation performed on the held-out internal test set."
+            "Historical four-class reference evaluated on the held-out internal test set; "
+            "matched sentiment accuracy is conditional on correct aspect extraction."
         )
 
     else:
@@ -504,6 +548,8 @@ with performance_tab:
     - Potential errors in aspect boundaries.
     - Error propagation between the ATE and ASC models.
     - Reduced reliability on long or complex sentences.
+    - Implicit aspects, conflict labels and repeated target occurrences are not reliably handled.
+    - Model confidence is not a calibrated probability of correctness.
     """)
 
 

@@ -1,0 +1,33 @@
+name: Pipeline checks
+
+on:
+  pull_request:
+    paths:
+      - "app.py"
+      - "src/**"
+      - "tests/**"
+      - "requirements-docker.txt"
+      - ".github/workflows/pipeline-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install inference dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-docker.txt
+          python -m pip check
+      - name: Check Python syntax
+        run: python -m compileall -q app.py src tests
+      - name: Run both mocked pipeline suites
+        run: python -m unittest discover -s tests -v
