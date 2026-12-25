@@ -1,372 +1,228 @@
 # Aspect-Based Sentiment Analysis (ABSA)
 
-## Project Overview
+An English-language NLP project for extracting explicit aspect terms from product reviews, then predicting the sentiment associated with each aspect. The final interactive application combines two fine-tuned BERT models and supports **positive, negative and neutral** sentiment.
 
-This project implements an Aspect-Based Sentiment Analysis (ABSA) pipeline using traditional machine learning and deep learning.
+**Example:** "The food was delicious but the service was terrible."
 
-Unlike standard sentiment analysis, which assigns a single sentiment to an entire review, ABSA identifies individual aspects and predicts the sentiment associated with each one.
-
-### Example
-
-**Input:**
-
-"The food was delicious but the service was terrible."
-
-**Expected output:**
-
-| Aspect | Sentiment |
+| Aspect | Expected sentiment |
 |---|---|
 | food | Positive |
 | service | Negative |
 
-## Objectives
+## Quick start (final application)
 
-- Explore and preprocess annotated review datasets.
-- Implement a CRF baseline for aspect term extraction.
-- Fine-tune BERT for aspect term extraction.
-- Compare traditional and transformer-based approaches.
-- Train a BERT model for aspect sentiment classification.
-- Integrate both components into an end-to-end ABSA pipeline.
-- Develop an interactive application for review analysis.
+Use Python 3.11 and an internet connection for the first model download (approximately 876 MB of model files combined).
 
-## Dataset
+```bash
+git clone https://github.com/tiphaaane/ABSA-project.git
+cd ABSA-project
+python -m venv .venv
+```
 
-The project uses the **SemEval 2014 Task 4: Aspect-Based Sentiment Analysis** dataset.
+Activate the environment:
 
-Two domains are considered:
-- Restaurant reviews.
-- Laptop reviews.
+- Windows PowerShell: `.\.venv\Scripts\Activate.ps1`
+- macOS/Linux: `source .venv/bin/activate`
 
-Dataset source: https://alt.qcri.org/semeval2014/task4/
+Install the **same application dependencies used by Docker**, then launch Streamlit:
 
-The original and processed datasets are not included in this repository.
+```bash
+python -m pip install -r requirements-docker.txt
+python -m streamlit run app.py
+```
 
-## Methodology
+Open [http://localhost:8501](http://localhost:8501). The models and tokenizers are downloaded automatically from the public Hugging Face repositories on first inference:
 
-### Aspect Term Extraction (ATE)
+- [ATE — CamMetz/absa-ate-bert](https://huggingface.co/CamMetz/absa-ate-bert)
+- [ASC — CamMetz/absa-asc-bert](https://huggingface.co/CamMetz/absa-asc-bert)
 
-Aspect extraction is formulated as a token classification task using BIO labelling:
+No Hugging Face token or local training dataset is needed to run the application. Model weights, checkpoints and local datasets are excluded from Git. The app displays highlighted aspect spans, predicted sentiment, confidence scores, sentiment distribution, CSV export and historical evaluation results.
 
-- B-ASP: Beginning of an aspect term.
-- I-ASP: Inside an aspect term.
-- O: Outside an aspect term.
+## Dataset and methodology
 
-Two approaches are implemented:
+The project uses the [SemEval-2014 Task 4](https://alt.qcri.org/semeval2014/task4/) restaurant and laptop training datasets. The original XML files and processed data are not redistributed here; obtain them from the dataset source under its access conditions.
 
-1. Conditional Random Fields (CRF).
-2. Fine-tuned BERT.
+### Aspect term extraction (ATE)
 
-### Aspect Sentiment Classification (ASC)
+The extractor formulates aspect identification as token classification with BIO tags (`B-ASP`, `I-ASP`, `O`). A handcrafted-feature CRF is compared with fine-tuned BERT. The deployed BERT model converts predictions to character spans in the original review.
 
-Sentiment classification takes a sentence and an aspect term as input and predicts one of four sentiment classes:
+### Aspect sentiment classification (ASC)
 
-- Positive
-- Negative
-- Neutral
-- Conflict
+Two related but distinct research tracks are included:
 
-The project also includes a custom sentiment classification model based on BERT.
+- **Four-class reference pipeline:** the original BERT classifier accepts sentence–aspect pairs and predicts positive, negative, neutral or conflict. This model was used for the original end-to-end evaluation.
+- **Three-class laptop study:** TF-IDF with linear SVM is compared with BERT using aspect markers, weighted loss, aspect-prefixed input and separate aspect/sentence inputs. Conflict examples are excluded. The enhanced prefixed classifier is the basis of the final application.
 
-### End-to-End ABSA Pipeline
-
-The complete pipeline combines:
-
-1. Automatic aspect term extraction.
-2. Aspect-level sentiment classification.
-3. Integration of both predictions into a single output.
-
-The pipeline does not require manually annotated aspects at inference time.
+The deployed pipeline in `src/absa_pipeline_custom.py` extracts aspects automatically, isolates relevant clauses when possible, marks each target, prefixes the aspect and classifies using the three-class BERT model and argmax. Neutral-threshold experiments below are exploratory and are **not** the deployed rule. No manually annotated aspect is required at inference time.
 
 ## Results
 
-### Aspect Term Extraction — Validation Set
+All results below come from internal splits of the SemEval-2014 training data, **not the official SemEval test benchmark**.
+
+### Aspect extraction — internal validation
 
 | Model | Precision | Recall | F1-score |
 |---|---:|---:|---:|
 | CRF | 79.84% | 71.16% | 75.25% |
 | BERT | 81.41% | 83.94% | 82.65% |
 
-BERT improves the validation F1-score by 7.40 percentage points compared with the CRF baseline.
+BERT improves validation F1 by 7.40 percentage points.
 
-These results were obtained using the internal validation split, not the official SemEval test set.
+![CRF vs BERT validation](reports/figures/crf_vs_bert_validation.png)
 
-![CRF vs BERT](reports/figures/crf_vs_bert_validation.png)
+### Aspect extraction — internal test by domain and aspect length
 
-### Aspect Sentiment Classification — Internal Test Set
+| Domain | CRF F1 | BERT F1 |
+|---|---:|---:|
+| Restaurants | 75.43% | 83.69% |
+| Laptops | 69.28% | 81.41% |
 
-The standalone sentiment classification model was evaluated using gold-standard aspect terms.
-
-- Accuracy: 76.18%
-- Test examples: 659
-- Correct predictions: 502
-
-These results evaluate sentiment classification independently from automatic aspect extraction.
-
-### Performance by Domain
-
-BERT outperforms the CRF baseline in both domains:
-
-- Restaurants: 83.69% vs 75.43% F1-score.
-- Laptops: 81.41% vs 69.28% F1-score.
-
-The largest improvement is observed in the laptop domain, with a gain of 12.13 percentage points.
+Multi-word aspect F1 increases from 61.89% to 75.20%.
 
 ![Domain Performance](reports/figures/domain_performance.png)
-
-### Performance by Aspect Length
-
-Both models perform better on single-word aspects than on multi-word aspects.
-
-However, BERT substantially improves multi-word aspect extraction, increasing the F1-score from 61.89% to 75.20%.
-
-This suggests that contextual representations help the model identify more complex aspect terms.
-
 ![Aspect Length Performance](reports/figures/aspect_length_performance.png)
 
-### End-to-End ABSA Evaluation
+### Three-class laptop sentiment experiments — gold aspects
 
-The complete pipeline was evaluated on the held-out internal test set without providing manually annotated aspects.
+The ASC study uses 2,313 positive, negative and neutral annotations after excluding 45 conflict annotations. There are 1,831 examples in the grouped training partition and 482 in the grouped test partition, with zero identical sentences shared across them. The 1,556/275 inner training/validation split is stratified at the aspect-example level; identical sentences may therefore occur in both inner subsets.
+
+| Model / decision rule | Split | Accuracy | Macro F1 |
+|---|---|---:|---:|
+| TF-IDF + linear SVM | Internal test | 63.07% | 55.49% |
+| Initial marker-based BERT | Internal test | 71.37% | 67.89% |
+| Enhanced marker-based BERT, argmax | Internal test | 68.26% | 66.26% |
+| Enhanced marker-based BERT, threshold 0.70 (exploratory) | Internal test | 72.20% | 68.62% |
+| Enhanced marker-based BERT, argmax | Inner validation | — | 71.12% |
+| Enhanced marker-based BERT, threshold 0.67 (validation-selected) | Inner validation | — | 74.21% |
+| Aspect-prefixed BERT | Inner validation | 74.18% | 71.58% |
+| Aspect/sentence-pair BERT | Inner validation | 70.18% | 67.60% |
+
+These metrics were transcribed from the saved outputs of Camille's historical notebook into [reports/asc_experiment_metrics.json](reports/asc_experiment_metrics.json), including provenance and limitations. They are gold-aspect classification results, not full-pipeline scores. A dash means the metric was not recorded in that comparison.
+
+The threshold of 0.70 explored on the test set differs from the validation-selected 0.67 threshold. Representations were compared under changing training configurations; the observed differences are not three independently controlled ablations. The context-isolation examples are qualitative diagnostics, not a held-out score.
+
+### Historical four-class reference ASC — internal test
+
+Accuracy with gold aspect terms: **76.18% (502/659)**. This refers to the earlier four-class classifier, not the three-class laptop study.
+
+### Historical four-class reference end-to-end pipeline — internal test
 
 | Task | Precision | Recall | F1-score |
 |---|---:|---:|---:|
-| Aspect Extraction | 81.20% | 84.52% | 82.83% |
-| End-to-End ABSA | 62.39% | 64.95% | 63.64% |
+| Aspect extraction | 81.20% | 84.52% | 82.83% |
+| End-to-end ABSA (correct aspect span and sentiment) | 62.39% | 64.95% | 63.64% |
 
-Additional evaluation information:
+The evaluation uses 609 sentences, 659 gold aspects and 686 predicted aspects: 557 correct spans, of which 428 also have correct sentiment. Matched sentiment accuracy is **76.84% (428/557)**; it is conditional on successful extraction, not overall accuracy.
 
-- Test sentences: 609
-- Gold aspects: 659
-- Predicted aspects: 686
-- Correctly extracted aspects: 557
-- Correct aspect-sentiment pairs: 428
-- Matched sentiment accuracy: 76.84%
+The 360 error events comprise 102 missed gold spans, 129 spurious predicted spans and 129 incorrect sentiments on matched spans. They are not 360 independent reviews or individually annotated linguistic errors.
 
-The matched sentiment accuracy measures sentiment classification accuracy on correctly extracted aspects.
+![Historical end-to-end evaluation](reports/figures/end_to_end_performance.png)
 
-The difference between standalone aspect extraction and end-to-end performance illustrates error propagation between the two stages of the pipeline.
+**Important:** these metrics were measured before integration of the final three-class classifier. The full deployed custom pipeline has not yet been evaluated on an independent held-out test set; no final end-to-end score or statistical significance result is claimed.
 
-![End-to-End Evaluation](reports/figures/end_to_end_performance.png)
+## Application and deployment
 
-## Limitations
+The following screenshots show the earlier interactive prototype and its evaluation views. The current application uses the three-class classifier.
 
-- Class imbalance, particularly for the conflict class.
-- Limited training data.
-- Potential sensitivity to unseen review domains.
-- Error propagation between aspect extraction and sentiment classification in the combined pipeline.
+![Earlier application prototype](reports/figures/app_demo.png)
+![Validation performance dashboard](reports/figures/app_validation.png)
+![Historical end-to-end performance dashboard](reports/figures/app_end_to_end.png)
 
-## Technologies
+### Docker
 
-- Python
-- PyTorch
-- Hugging Face Transformers
-- BERT
-- Conditional Random Fields
-- Scikit-learn
-- Pandas
-- NumPy
-- Matplotlib
-- Jupyter Notebook
-- Streamlit
-- Docker
-
-## Repository Structure
-
-```text
-ABSA-project/
-│
-├── app.py
-├── Dockerfile
-├── .dockerignore
-├── requirements.txt
-├── requirements-docker.txt
-├── README.md
-│
-├── src/
-│   ├── absa_pipeline.py
-│   ├── absa_pipeline_custom.py
-│   ├── aspect_extraction.py
-│   ├── sentiment_classification.py
-│   └── sentiment_classification_custom.py
-│
-├── tests/
-│
-├── notebooks_public/
-│
-└── reports/
-    ├── end_to_end_metrics.json
-    └── figures/
-        ├── crf_vs_bert_validation.png
-        ├── domain_performance.png
-        ├── aspect_length_performance.png
-        ├── end_to_end_performance.png
-        ├── end_to_end_errors.png
-        ├── bert_training_curves.png
-        ├── app_demo.png
-        ├── app_validation.png
-        └── app_end_to_end.png
-```
-
-## Installation
-
-Clone this repository:
-
-```bash
-git clone https://github.com/tiphaaane/ABSA-project.git
-cd ABSA-project
-```
-
-Create a Python virtual environment:
-
-```bash
-python -m venv .venv
-```
-
-Activate the environment.
-
-On Windows:
-
-```powershell
-.venv\Scripts\activate
-```
-
-Install the project dependencies:
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-## Model Weights
-
-The pretrained models are hosted on Hugging Face:
-
-- ATE model: [CamMetz/absa-ate-bert](https://huggingface.co/CamMetz/absa-ate-bert)
-- ASC model: [CamMetz/absa-asc-bert](https://huggingface.co/CamMetz/absa-asc-bert)
-
-The application automatically downloads the required pretrained models when they are first loaded.
-
-The models are publicly accessible and do not require a Hugging Face authentication token.
-
-Model weights and checkpoints are not stored directly in this GitHub repository.
-
-## Interactive Streamlit Application
-
-The project includes an interactive application that allows users to analyze customer reviews using the complete ABSA pipeline.
-
-### Features
-
-- Automatic aspect term extraction.
-- Aspect-level sentiment classification.
-- Color-coded aspect highlighting.
-- Model confidence scores.
-- Sentiment distribution visualization.
-- CSV export of predictions.
-- Model performance dashboard.
-- End-to-end evaluation metrics.
-
-### Running the application locally
-
-Install the dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Launch Streamlit:
-
-```bash
-python -m streamlit run app.py
-```
-
-Open the application in your browser:
-
-http://localhost:8501
-
-### Interactive Application Demonstration
-
-#### Review Analysis
-
-The application automatically extracts aspect terms, classifies their sentiments and highlights them in the review.
-
-![Review Analysis](reports/figures/app_demo.png)
-
-#### Aspect Extraction Performance
-
-The dashboard displays a comparison between the CRF baseline and the fine-tuned BERT model.
-
-![Validation Performance](reports/figures/app_validation.png)
-
-#### End-to-End Performance
-
-The application also presents the evaluation of the complete ATE + ASC pipeline.
-
-![End-to-End Performance](reports/figures/app_end_to_end.png)
-
-## Docker Deployment
-
-The application can also be launched using Docker, without manually installing Python or downloading the model weights.
-
-### Requirements
-
-- Docker Desktop (Windows, macOS or Linux).
-- An internet connection for downloading the pretrained models.
-
-### Build the Docker image
-
-From the project root directory, run:
+From the repository root, with Docker running:
 
 ```bash
 docker build -t nlp-project .
+docker run --rm -p 8501:8501 nlp-project
 ```
 
-### Run the application
+Then open [http://localhost:8501](http://localhost:8501). The image includes the application, source, figures and metrics. The public models are downloaded on demand. To persist the Hugging Face cache across container runs, optionally use a named volume:
 
 ```bash
-docker run -p 8501:8501 nlp-project
+docker run --rm -p 8501:8501 -v absa-hf-cache:/tmp/huggingface nlp-project
 ```
 
-### Access the application
+The `requirements-docker.txt` file is the inference profile used both for the quick start and Docker. `requirements.txt` records the fuller historical notebook environment; it intentionally contains different versions of some packages. Keep inference and training in separate virtual environments rather than installing both lists over each other. Package compatibility on a fresh machine should be verified before running a full training session.
 
-Open the following address in your browser:
+## Reproducing the experiments
 
-http://localhost:8501
-
-The Docker image includes the application source code, runtime dependencies, evaluation metrics and figures.
-
-The pretrained models are automatically downloaded from Hugging Face when required.
-
-No Hugging Face authentication token is required.
-
-To stop the application, press `Ctrl + C` in the terminal.
-
-## Reproducing the Experiments
-
-The project was developed using Python 3.11.
-
-Download the SemEval 2014 Task 4 training datasets from the referenced dataset source.
-
-Place the XML files in:
+Place the authorized training XML files at:
 
 ```text
 data/raw/Laptop_Train_v2.xml
 data/raw/Restaurants_Train_v2.xml
 ```
 
-Run the six notebooks in `notebooks_public/` sequentially, using the notebook directory as the working directory.
+For experiments, install the fuller `requirements.txt` in a separate Python 3.11 virtual environment and select it as the Jupyter kernel. Run the notebooks from the `notebooks_public/` directory in the following order:
 
-The experiments use an internal 80/10/10 training, validation and test split, with random seed 42 and grouped splitting to reduce duplicate-sentence leakage.
+| Notebook | Purpose |
+|---|---|
+| [01](notebooks_public/01_aspect_extraction_exploration.ipynb) | Load and preprocess both domains; create the internal splits |
+| [02](notebooks_public/02_baseline_aspect_extraction.ipynb) | Train the CRF baseline |
+| [03](notebooks_public/03_bert_aspect_extraction.ipynb) | Fine-tune the BERT extractor |
+| [04](notebooks_public/04_model_evaluation.ipynb) | Compare models and analyze extraction errors |
+| [05](notebooks_public/05_aspect_sentiment_classification.ipynb) | Train and evaluate the earlier four-class ASC model |
+| [06](notebooks_public/06_end_to_end_evaluation.ipynb) | Evaluate the historical reference pipeline |
+| [ASC study](notebooks_public/ASC_Sentiment_Classification.ipynb) | Separate three-class laptop experiments and prototype integration |
 
-The checkpoint recovery cell in notebook 05 is optional and intended only for restoring a previously trained model.
+Notebooks 01–06 use an internal approximately 80/10/10 train/validation/test protocol (seed 42 and grouped splitting to reduce sentence overlap). The optional checkpoint-recovery cell in notebook 05 is only needed to restore a previously trained model. The ASC study uses its own split described above and does not depend on running 01–06; the final integration examples in that notebook use the public models.
 
-The data, trained weights and checkpoints are excluded from the repository and must be obtained or generated separately.
+The historical ASC notebook's saved outputs have been cleared for privacy, and numerical results retained in the aggregate metrics file. Setup cells no longer need a private Drive path. Model training is stochastic; exact repeatability across different hardware, package versions and checkpoints is not guaranteed. This repository does not include raw review data, checkpoints or all individual predictions.
 
-## Testing
+## Test the code
 
-The project includes five automated unit tests covering input validation, aspect extraction and sentiment classification integration.
-
-Run the tests from the project root directory:
+From the project root (with application dependencies installed):
 
 ```bash
-python -m pytest tests/test_absa_pipeline.py -v
+python -m unittest discover -s tests -v
 ```
 
-The tests use mocked model outputs to verify pipeline logic without requiring trained model weights.
+The 14 reference and custom pipeline unit tests cover empty/invalid input, no aspects, multiple predictions, offsets, sentiment labels and context isolation. They mock inference calls and do not download models. These tests check software logic, not trained-model accuracy. The [Pipeline checks workflow](.github/workflows/pipeline-checks.yml) installs the inference dependencies in a fresh Python 3.11 environment and runs the same tests on relevant pull requests.
+
+If the full notebook environment is installed, an equivalent command is:
+
+```bash
+python -m pytest tests -v
+```
+
+For a real inference smoke test, open the app, analyze the restaurant and laptop examples, verify the highlighted offsets and export CSV. The model weights are required for that test.
+
+## Repository layout
+
+```text
+ABSA-project/
+├── app.py
+├── Dockerfile
+├── .dockerignore
+├── requirements.txt
+├── requirements-docker.txt
+├── notebooks_public/                # six reference notebooks + ASC study
+├── src/
+│   ├── aspect_extraction.py
+│   ├── sentiment_classification.py  # four-class reference
+│   ├── absa_pipeline.py            # historical reference integration
+│   ├── sentiment_classification_custom.py
+│   └── absa_pipeline_custom.py     # current application integration
+├── tests/
+│   ├── test_absa_pipeline.py
+│   └── test_absa_pipeline_custom.py
+└── reports/
+    ├── end_to_end_metrics.json      # historical reference evaluation
+    ├── asc_experiment_metrics.json  # historical three-class study
+    └── figures/
+```
+
+## Limitations and responsible use
+
+- The application extracts explicit mentions, not reliable implicit aspects or aspect categories.
+- Predictions are intended for short English restaurant and laptop reviews. Long inputs, repeated aspect occurrences, mixed sentiment and unseen domains can produce errors.
+- The deployed classifier has three classes; conflict annotations were excluded. Neutral remains difficult and class distributions are imbalanced.
+- Mistakes in span boundaries propagate to sentiment prediction. Model confidence is not calibrated certainty.
+- Avoid entering personal or sensitive reviews. Predictions are illustrative research results, not reliable automated decisions or individual judgments.
+
+## Contributors
+
+- **Tiphaine:** data preparation, CRF and BERT aspect extraction, comparative evaluation, original four-class reference pipeline and Streamlit prototype.
+- **Camille:** three-class laptop ASC baseline and BERT variants, sentiment error analysis, context isolation, final model integration and Docker deployment.
+- **Both:** integration, documentation, testing and final presentation.
