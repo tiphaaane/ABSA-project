@@ -22,3 +22,11 @@ notebooks_public/
 .env
 *.log
 .DS_Store
+
+# Local training data, outputs and exports are not needed for the app
+/data/
+/results/
+/exports/
+/notebooks/
+/tests/
+*.zip
