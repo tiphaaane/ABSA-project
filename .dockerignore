@@ -1,0 +1,27 @@
+```dockerignore
+# Git files
+.git/
+.gitignore
+
+# Local models (downloaded from Hugging Face instead)
+models/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Notebooks and reports (not needed to run the app)
+notebooks_public/
+reports/
+
+# Local environment and temporary files
+.env
+*.log
+.DS_Store
+```
