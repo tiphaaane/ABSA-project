@@ -1,0 +1,110 @@
+{
+  "record_type": "Historical recorded results (not rerun during repository cleanup)",
+  "source_commit": "6971bbcc8584dd7035b56d6a8fbec3e4371ecce8",
+  "source_notebook": "notebooks_public/ASC_Sentiment_Classification.ipynb",
+  "task": "Three-class, gold-aspect sentiment classification on SemEval-2014 laptop training annotations",
+  "dataset": {
+    "sentences": 3045,
+    "original_aspect_annotations": 2358,
+    "correct_character_offsets": 2358,
+    "conflict_annotations_excluded": 45,
+    "three_class_examples": 2313,
+    "class_counts": {
+      "negative": 866,
+      "neutral": 460,
+      "positive": 987
+    },
+    "grouped_train_examples": 1831,
+    "grouped_test_examples": 482,
+    "overlapping_train_test_sentences": 0,
+    "inner_train_examples": 1556,
+    "validation_examples": 275,
+    "validation_protocol": "Stratified aspect-example-level split within grouped training partition; sentences may repeat between inner training and validation."
+  },
+  "results": [
+    {
+      "model": "TF-IDF + linear SVM",
+      "split": "Grouped internal test",
+      "examples": 482,
+      "accuracy": 0.6307,
+      "macro_f1": 0.5549
+    },
+    {
+      "model": "Initial marker-based BERT",
+      "split": "Grouped internal test",
+      "examples": 482,
+      "accuracy": 0.7137,
+      "macro_f1": 0.6789
+    },
+    {
+      "model": "Enhanced marker-based BERT (argmax)",
+      "split": "Grouped internal test",
+      "examples": 482,
+      "accuracy": 0.6826,
+      "macro_f1": 0.6626
+    },
+    {
+      "model": "Enhanced marker-based BERT (threshold 0.70, exploratory)",
+      "split": "Grouped internal test",
+      "examples": 482,
+      "accuracy": 0.722,
+      "macro_f1": 0.6862
+    },
+    {
+      "model": "Enhanced marker-based BERT (argmax)",
+      "split": "Inner validation",
+      "examples": 275,
+      "accuracy": null,
+      "macro_f1": 0.7112
+    },
+    {
+      "model": "Enhanced marker-based BERT (threshold 0.67, selected on validation)",
+      "split": "Inner validation",
+      "examples": 275,
+      "accuracy": null,
+      "macro_f1": 0.7421
+    },
+    {
+      "model": "Aspect-prefixed BERT (argmax)",
+      "split": "Inner validation",
+      "examples": 275,
+      "accuracy": 0.7418,
+      "macro_f1": 0.7158
+    },
+    {
+      "model": "Aspect/sentence-pair BERT (argmax)",
+      "split": "Inner validation",
+      "examples": 275,
+      "accuracy": 0.7018,
+      "macro_f1": 0.676
+    }
+  ],
+  "pair_model_validation_subsets": [
+    {
+      "subset": "Multi-aspect examples",
+      "examples": 25,
+      "unique_sentences": 12,
+      "accuracy": 0.76,
+      "macro_f1": 0.7489
+    },
+    {
+      "subset": "Mixed-sentiment examples",
+      "examples": 5,
+      "unique_sentences": 2,
+      "accuracy": 0.6,
+      "macro_f1": 0.3889
+    }
+  ],
+  "diagnostic_context_isolation": {
+    "selected_examples": 3,
+    "initially_wrong_then_correct": 3,
+    "interpretation": "Illustrative selected cases; not a controlled ablation or a held-out evaluation."
+  },
+  "limitations": [
+    "Metrics are from previously saved notebook outputs, not newly executed experiments.",
+    "The 0.70 test threshold is exploratory and differs from the validation-selected 0.67 threshold.",
+    "The representation comparisons are not all controlled ablations; training settings and sequence lengths vary.",
+    "These are gold-aspect classification results, not an end-to-end evaluation of the deployed prefixed three-class model with clause isolation and argmax."
+  ],
+  "final_deployed_pipeline_evaluation": null
+}
