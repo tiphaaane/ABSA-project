@@ -1,0 +1,5 @@
+﻿aspect,start,end,sentiment,confidence
+food,4,8,positive,0.7154
+service,31,38,negative,0.8388
+prices,57,63,positive,0.8018
+atmosphere,88,98,positive,0.8019

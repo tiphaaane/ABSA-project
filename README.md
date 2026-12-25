@@ -122,11 +122,19 @@ The 360 error events comprise 102 missed gold spans, 129 spurious predicted span
 
 ## Application and deployment
 
-The following screenshots show the earlier interactive prototype and its evaluation views. The current application uses the three-class classifier.
+The following screenshots were captured from the final containerized application on 25 December 2026.
 
-![Earlier application prototype](reports/figures/app_demo.png)
-![Validation performance dashboard](reports/figures/app_validation.png)
-![Historical end-to-end performance dashboard](reports/figures/app_end_to_end.png)
+**Live inference with the three-class classifier:**
+
+![Final Docker application: four detected aspects and sentiment predictions](reports/figures/app_demo.png)
+
+**Model performance tab:** the three-class laptop experiments classify gold aspects; the four-class end-to-end evaluation is a separate historical reference.
+
+![Three-class sentiment classification experiments](reports/figures/app_asc_experiments.png)
+
+![Historical four-class end-to-end evaluation with scope clarification](reports/figures/app_end_to_end.png)
+
+![Model limitations](reports/figures/app_limitations.png)
 
 ### Docker
 
@@ -142,6 +150,21 @@ Then open [http://localhost:8501](http://localhost:8501). The image includes the
 ```bash
 docker run --rm -p 8501:8501 -v absa-hf-cache:/tmp/huggingface nlp-project
 ```
+
+#### Verified Docker smoke test (25 December 2026)
+
+A clean clone at commit [`c46dab2`](https://github.com/tiphaaane/ABSA-project/commit/c46dab2c43a97ef8fefc21114ac8f29a206b90d0) was built successfully in Docker Desktop on Windows (WSL). The following commands were used from that clone, mapping the container's port 8501 to local port 8502:
+
+```bash
+docker build -t absa-project:submission .
+docker run --rm --name absa-submission-test -p 127.0.0.1:8502:8501 -v absa-submission-hf:/tmp/huggingface absa-project:submission
+```
+
+At [http://localhost:8502](http://localhost:8502), both public models loaded successfully. The restaurant example produced four explicit aspects: **food**, **prices** and **atmosphere** (positive), and **service** (negative). The app highlighted the terms and exported a [CSV of the actual predictions](reports/docker_smoke_test_predictions.csv); all four character offsets were checked against the example review:
+
+> The food was delicious but the service was terrible. The prices were reasonable and the atmosphere was lovely.
+
+The screenshot above shows this successful run. This is a real-model functional smoke test for reproducibility, not a held-out evaluation or a claim that every example is correct. The separate [GitHub Actions run](https://github.com/tiphaaane/ABSA-project/actions/runs/51773832133) verified dependency consistency and all 14 mocked unit tests.
 
 The `requirements-docker.txt` file is the inference profile used both for the quick start and Docker. `requirements.txt` records the fuller historical notebook environment; it intentionally contains different versions of some packages. Keep inference and training in separate virtual environments rather than installing both lists over each other. Package compatibility on a fresh machine should be verified before running a full training session.
 
@@ -210,6 +233,7 @@ ABSA-project/
 └── reports/
     ├── end_to_end_metrics.json      # historical reference evaluation
     ├── asc_experiment_metrics.json  # historical three-class study
+    ├── docker_smoke_test_predictions.csv # actual smoke-test example
     └── figures/
 ```
 
