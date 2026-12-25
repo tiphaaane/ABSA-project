@@ -15,6 +15,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 # Copy application source code
 COPY app.py .
 COPY src/ ./src/
+COPY reports/ ./reports/
 
 # Configure Hugging Face model downloads
 ENV HF_HOME=/tmp/huggingface
