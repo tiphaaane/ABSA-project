@@ -1,15 +1,14 @@
+
 import re
 import torch
 
-from pathlib import Path
 from functools import lru_cache
 from transformers import AutoTokenizer
 from transformers import AutoModelForTokenClassification
 
 
-# Locate the saved ATE model
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-MODEL_PATH = PROJECT_ROOT / "models" / "bert_aspect_extractor"
+# Hugging Face model repository
+MODEL_NAME = "CamMetz/absa-ate-bert"
 
 # Use GPU if available, otherwise CPU
 DEVICE = torch.device(
@@ -26,15 +25,17 @@ ID_TO_LABEL = {
 
 @lru_cache(maxsize=1)
 def load_model():
-    """Load the tokenizer and trained ATE model once."""
+    """Download and load the ATE model once."""
 
     tokenizer = AutoTokenizer.from_pretrained(
-        str(MODEL_PATH),
-        use_fast=True
+        MODEL_NAME,
+        use_fast=True,
+        token=False
     )
 
     model = AutoModelForTokenClassification.from_pretrained(
-        str(MODEL_PATH)
+        MODEL_NAME,
+        token=False
     )
 
     model.to(DEVICE)
@@ -142,4 +143,3 @@ if __name__ == "__main__":
         print("Sentence:", sentence)
         print("Aspects:", extract_aspects(sentence))
         print("-" * 60)
-        
